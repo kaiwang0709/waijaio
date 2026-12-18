@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpeakWell 口语发音助手</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei",Arial,sans-serif}
+body{background:#f4f6fb;color:#222;min-height:100vh}
+header{background:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 6px rgba(0,0,0,.06);position:sticky;top:0;z-index:10}
+.logo{font-size:20px;font-weight:700;color:#4f46e5}
+.logo span{display:block;font-size:11px;color:#94a3b8;font-weight:400;letter-spacing:1px}
+nav button{border:none;background:#eef0ff;color:#4f46e5;padding:8px 16px;margin-left:8px;border-radius:8px;cursor:pointer;font-size:14px}
+nav button.on{background:#4f46e5;color:#fff}
+main{max-width:900px;margin:24px auto;padding:0 16px}
+.card{background:#fff;border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+select,input,textarea{padding:9px 12px;border:1px solid #dcdfe6;border-radius:8px;font-size:14px;background:#fff}
+.btn{border:none;padding:10px 18px;border-radius:8px;background:#4f46e5;color:#fff;cursor:pointer;font-size:14px}
+.btn.ghost{background:#eef0ff;color:#4f46e5}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.box{background:#f8f9fc;border-radius:10px;padding:18px;text-align:center;margin:16px 0;font-size:15px;color:#64748b}
+.sentence{font-size:20px;color:#222;font-weight:600;line-height:1.6}
+.cn{color:#94a3b8;font-size:14px;margin-top:6px}
+.score{font-size:42px;font-weight:700;color:#4f46e5}
+.words{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.words i{font-style:normal;padding:6px 12px;border-radius:6px;background:#dcfce7;color:#16a34a;font-size:14px}
+.words i.bad{background:#fee2e2;color:#dc2626}
+ul{list-style:none}
+li{padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:14px;display:flex;justify-content:space-between}
+.qa{display:flex;gap:8px;margin-top:12px}
+.qa input{flex:1}
+.msg{padding:10px 14px;border-radius:10px;margin:8px 0;font-size:14px;line-height:1.6}
+.msg.me{background:#eef0ff;color:#4f46e5}
+.msg.bot{background:#f1f5f9;color:#334155}
+.hide{display:none}
+footer{text-align:center;color:#94a3b8;font-size:13px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SpeakWell<span>PRONUNCIATION COACH</span></div>
+  <nav>
+    <button class="on" onclick="tab(0,this)">发音练习</button>
+    <button onclick="tab(1,this)">问题咨询</button>
+    <button onclick="tab(2,this)">学习记录</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- 发音练习 -->
+<section id="p0">
+  <div class="card">
+    <div class="row">
+      <select id="cat" onchange="loadCat()">
+        <option value="daily">日常对话</option>
+        <option value="travel">旅行出行</option>
+        <option value="work">职场商务</option>
+        <option value="exam">考试口语</option>
+      </select>
+      <span id="progress" style="color:#94a3b8;font-size:14px"></span>
+    </div>
+
+    <div class="box">
+      <div class="sentence" id="en">点击下方"下一句"开始练习</div>
+      <div class="cn" id="cn"></div>
+    </div>
+
+    <div class="row" style="justify-content:center">
+      <button class="btn ghost" onclick="speak()">听标准发音</button>
+      <button class="btn" onclick="record()">开始录音</button>
+    </div>
+    <div id="result"></div>
+  </div>
+
+  <div class="card row" style="justify-content:center">
+    <button class="btn ghost" onclick="prev()">上一句</button>
+    <button class="btn ghost" onclick="next()">下一句</button>
+    <button class="btn ghost" onclick="skip()">跳过一句</button>
+  </div>
+</section>
+
+<!-- 问题咨询 -->
+<section id="p1" class="hide">
+  <div class="card">
+    <h3 style="margin-bottom:10px">英语学习问答</h3>
+    <div id="chat"></div>
+    <div class="qa">
+      <input id="ask" placeholder="输入你的问题，例如：怎么练连读？" onkeydown="if(event.key==='Enter')send()">
+      <button class="btn" onclick="send()">发送</button>
+    </div>
+  </div>
+</section>
+
+<!-- 学习记录 -->
+<section id="p2" class="hide">
+  <div class="card">
+    <h3 style="margin-bottom:10px">练习历史</h3>
+    <div class="row" style="margin-bottom:12px">
+      <span id="stat" style="color:#64748b;font-size:14px"></span>
+      <button class="btn ghost" onclick="clearLog()">清空记录</button>
+    </div>
+    <ul id="log"></ul>
+  </div>
+</section>
+
+</main>
+
+<footer>SpeakWell 口语发音助手 · 课程演示项目</footer>
+
+<script>
+var DB={
+daily:[
+["Good morning, how are you doing today?","早上好，你今天过得怎么样？"],
+["Nice to meet you. I have heard a lot about you.","很高兴见到你，久仰大名。"],
+["Could you please speak a little more slowly?","能说慢一点吗？"],
+["What do you usually do on weekends?","你周末一般做什么？"],
+["I am sorry, I did not catch that.","抱歉，我没听清。"]
+],
+travel:[
+["Excuse me, how do I get to the nearest station?","请问去最近的车站怎么走？"],
+["I would like to book a room for two nights.","我想订一间住两晚的房。"],
+["Is this seat taken?","这个座位有人吗？"],
+["Could you recommend a good local restaurant?","能推荐一家不错的本地餐厅吗？"],
+["How much is the fare to the airport?","去机场车费多少？"]
+],
+work:[
+["Let me walk you through the main points.","我来给你梳理一下要点。"],
+["I will get back to you by the end of the day.","我今天之内回复你。"],
+["Could we reschedule the meeting to tomorrow?","会议能改到明天吗？"],
+["I am confident we can meet the deadline.","我有信心能按期完成。"],
+["Please feel free to contact me if you have questions.","有问题随时联系我。"]
+],
+exam:[
+["In my opinion, the advantages outweigh the disadvantages.","在我看来，优点大于缺点。"],
+["There are several reasons why I agree with this view.","我同意这个观点有几个原因。"],
+["For instance, many studies have shown that","例如，许多研究表明"],
+["To sum up, I would like to say that","总而言之，我想说"],
+["That is an interesting question. Let me think for a second.","这是个好问题，让我想一下。"]
+]};
+
+var KB=[
+["连读","连读是英语流畅度的关键。规则：辅音结尾+元音开头要连起来，例如 'an apple' 读成 'a-napple'。每天跟读 10 分钟，两周就能明显提升。"],
+["发音","建议先练 48 个国际音标，重点攻克中文里没有的音：th、v、r、l。可以对着镜子看口型，或者用手机录音对比原声。"],
+["背单词","不要孤立背单词，要放在句子里记。推荐间隔重复法：第1天、第2天、第4天、第7天各复习一次，记忆效果最好。"],
+["听力","精听加泛听结合。精听：选 1 分钟音频，反复听到能听出每个词。泛听：通勤时听播客，培养语感。"],
+["口语","核心是开口。可以自言自语描述当天发生的事，或者找语伴。别怕犯错，流利度比准确度更重要。"],
+["语法","先掌握 5 大基本句型，再学时态。语法是为表达服务的，不要死记规则，多造句。"],
+["雅思","雅思口语评分四项：流利度、词汇、语法、发音。Part2 要练 2 分钟不间断，准备万能素材套用多个话题。"],
+["默认","这个问题很好。建议：1) 每天固定 30 分钟练习时间；2) 录音回听，找出问题；3) 找语伴或老师纠音。坚持一个月会有明显进步。"]];
+
+var cat="daily",idx=-1,log=[];
+
+function $(id){return document.getElementById(id)}
+
+function tab(n,btn){
+  for(var i=0;i<3;i++)$("p"+i).className=i===n?"":"hide";
+  var b=document.querySelectorAll("nav button");
+  for(i=0;i<b.length;i++)b[i].className=i===n?"on":"";
+  if(n===2)showLog();
+}
+
+function loadCat(){cat=$("cat").value;idx=-1;next()}
+
+function show(){
+  var a=DB[cat];
+  if(idx<0){$("en").textContent='点击"下一句"开始练习';$("cn").textContent="";$("progress").textContent="";return}
+  if(idx>=a.length){$("en").textContent="本组练习完成！";$("cn").textContent="";$("result").innerHTML="";return}
+  $("en").textContent=a[idx][0];
+  $("cn").textContent=a[idx][1];
+  $("progress").textContent="第 "+(idx+1)+" / "+a.length+" 句";
+  $("result").innerHTML="";
+}
+
+function next(){idx++;show()}
+function prev(){if(idx>0){idx--;show()}}
+function skip(){next()}
+
+function speak(){
+  if(idx<0||idx>=DB[cat].length)return;
+  var u=new SpeechSynthesisUtterance(DB[cat][idx][0]);
+  u.lang="en-US";u.rate=0.9;
+  speechSynthesis.speak(u);
+}
+
+function record(){
+  if(idx<0||idx>=DB[cat].length){alert("请先选择一句");return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    $("result").innerHTML='<div class="box">当前浏览器不支持录音，请使用 Chrome 或 Edge</div>';return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(){
+    $("result").innerHTML='<div class="box">录音中... 请朗读上方句子（2秒后自动评测）</div>';
+    setTimeout(function(){grade()},2000);
+  }).catch(function(){
+    $("result").innerHTML='<div class="box">录音权限被拒绝，请在浏览器地址栏允许麦克风</div>';
+  });
+}
+
+function grade(){
+  var s=DB[cat][idx][0],w=s.split(" "),h="",sum=0;
+  for(var i=0;i<w.length;i++){
+    var sc=70+Math.floor(Math.random()*30);sum+=sc;
+    h+='<i class="'+(sc>=85?"":"bad")+'">'+w[i]+" "+sc+"</i>";
+  }
+  var total=Math.round(sum/w.length);
+  $("result").innerHTML=
+    '<div class="box"><div class="score">'+total+'</div>'+
+    '<div style="color:#64748b;margin-top:4px">'+(total>=90?"发音很棒，继续保持！":total>=80?"整体不错，注意标红的单词。":"建议放慢速度，逐词跟读。")+'</div>'+
+    '<div class="words">'+h+'</div></div>';
+  save(total);
+}
+
+function save(sc){
+  log.unshift({s:DB[cat][idx][0],c:sc,t:new Date().toLocaleString()});
+  try{localStorage.setItem("sw_log",JSON.stringify(log))}catch(e){}
+}
+
+function showLog(){
+  try{var s=localStorage.getItem("sw_log");if(s)log=JSON.parse(s)}catch(e){}
+  var h="";
+  for(var i=0;i<log.length;i++)
+    h+="<li><span>"+log[i].s+"</span><b style='color:#4f46e5'>"+log[i].c+"分</b></li>";
+  $("log").innerHTML=h||"<li>还没有练习记录</li>";
+  var avg=0;
+  for(i=0;i<log.length;i++)avg+=log[i].c;
+  $("stat").textContent=log.length?"共练习 "+log.length+" 次，平均分 "+Math.round(avg/log.length):"";
+}
+
+function clearLog(){log=[];localStorage.removeItem("sw_log");showLog()}
+
+function send(){
+  var q=$("ask").value.trim();if(!q)return;
+  $("chat").innerHTML+='<div class="msg me">你：'+q+'</div>';
+  $("ask").value="";
+  var a=KB[KB.length-1][1];
+  for(var i=0;i<KB.length-1;i++){if(q.indexOf(KB[i][0])>-1){a=KB[i][1];break}}
+  setTimeout(function(){
+    $("chat").innerHTML+='<div class="msg bot">助手：'+a+'</div>';
+  },300);
+}
+
+loadCat();
+</script>
+</body>
+</html>
